@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 150" fill="none" style="background:#ffffff">
+  <!-- A: L bottom-left + dot bottom-left -->
+  <rect x="20" y="16" width="104" height="104" stroke="#cbd5e1" stroke-width="1.5"/>
+  <polyline points="56,42 56,82 96,82" stroke="#0f172a" stroke-width="3" fill="none"/>
+  <circle cx="42" cy="96" r="6.5" fill="#0f172a"/>
+  <text x="72" y="140" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">A</text>
+
+  <!-- B: L top-left + dot top-left -->
+  <rect x="144" y="16" width="104" height="104" stroke="#cbd5e1" stroke-width="1.5"/>
+  <polyline points="180,92 180,52 220,52" stroke="#0f172a" stroke-width="3" fill="none"/>
+  <circle cx="166" cy="38" r="6.5" fill="#0f172a"/>
+  <text x="196" y="140" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">B</text>
+
+  <!-- C: L top-right + dot top-right -->
+  <rect x="268" y="16" width="104" height="104" stroke="#cbd5e1" stroke-width="1.5"/>
+  <polyline points="296,52 336,52 336,92" stroke="#0f172a" stroke-width="3" fill="none"/>
+  <circle cx="350" cy="38" r="6.5" fill="#0f172a"/>
+  <text x="320" y="140" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">C</text>
+
+  <!-- D: L bottom-right + dot bottom-right -->
+  <rect x="392" y="16" width="104" height="104" stroke="#cbd5e1" stroke-width="1.5"/>
+  <polyline points="420,82 460,82 460,42" stroke="#0f172a" stroke-width="3" fill="none"/>
+  <circle cx="474" cy="96" r="6.5" fill="#0f172a"/>
+  <text x="444" y="140" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">D</text>
+
+  <!-- E: L bottom-left + dot bottom-RIGHT (KUNCI) -->
+  <rect x="516" y="16" width="104" height="104" stroke="#cbd5e1" stroke-width="1.5"/>
+  <polyline points="552,42 552,82 592,82" stroke="#0f172a" stroke-width="3" fill="none"/>
+  <circle cx="598" cy="96" r="6.5" fill="#0f172a"/>
+  <text x="568" y="140" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">E</text>
+</svg>

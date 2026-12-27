@@ -1,0 +1,184 @@
+/* src/app/globals.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --glass-bg: rgba(255, 255, 255, 0.65);
+    --glass-bg-elevated: rgba(255, 255, 255, 0.8);
+    --glass-border: rgba(255, 255, 255, 0.45);
+    --glass-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.65);
+  }
+
+  .dark {
+    --glass-bg: rgba(15, 23, 42, 0.55);
+    --glass-bg-elevated: rgba(15, 23, 42, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply text-slate-800 dark:text-slate-100 antialiased selection:bg-sky-200 selection:text-slate-900;
+    background-color: #f4f7fb;
+  }
+
+  .dark body {
+    background-color: #070d19;
+  }
+}
+
+/* ============================================================================
+   LIQUID GLASS 3D DESIGN SYSTEM
+   ============================================================================ */
+
+/* Ambient Mesh Gradient Lembut (Dashboard & Halaman Umum) */
+.ambient-mesh-bg {
+  position: relative;
+  background-color: #f3f7fc;
+  background-image:
+    radial-gradient(at 12% 18%, rgba(11, 79, 163, 0.14) 0px, transparent 52%),
+    radial-gradient(at 86% 14%, rgba(56, 189, 248, 0.18) 0px, transparent 48%),
+    radial-gradient(at 78% 82%, rgba(167, 139, 250, 0.15) 0px, transparent 52%),
+    radial-gradient(at 18% 85%, rgba(245, 130, 32, 0.08) 0px, transparent 48%);
+}
+
+.dark .ambient-mesh-bg {
+  background-color: #070d19;
+  background-image:
+    radial-gradient(at 12% 18%, rgba(14, 165, 233, 0.16) 0px, transparent 50%),
+    radial-gradient(at 85% 15%, rgba(11, 79, 163, 0.24) 0px, transparent 50%),
+    radial-gradient(at 75% 84%, rgba(139, 92, 246, 0.16) 0px, transparent 52%),
+    radial-gradient(at 15% 85%, rgba(245, 130, 32, 0.08) 0px, transparent 45%);
+}
+
+/* Latar Ruang Ujian CBT: Desaturasi, Tenang, Tanpa Animasi Pengganggu */
+.exam-calm-bg {
+  background-color: #f1f5f9;
+  background-image:
+    radial-gradient(at 15% 10%, rgba(148, 163, 184, 0.14) 0px, transparent 55%),
+    radial-gradient(at 85% 90%, rgba(186, 230, 253, 0.14) 0px, transparent 55%);
+}
+
+.dark .exam-calm-bg {
+  background-color: #0b1120;
+  background-image: none;
+}
+
+/* Panel Kaca Liquid Glass Utama */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 12px 32px -4px rgba(15, 23, 42, 0.08),
+    0 4px 12px -2px rgba(11, 79, 163, 0.05),
+    var(--glass-highlight);
+}
+
+/* Panel Kaca Bertingkat Lebih Tinggi (Modal, Sticky Header, Kartu Aktif) */
+.glass-panel-elevated {
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 24px 48px -12px rgba(15, 23, 42, 0.12),
+    0 8px 20px -4px rgba(11, 79, 163, 0.08),
+    var(--glass-highlight);
+}
+
+/* Panel Khusus Area Baca Soal CBT (Kontras Tinggi WCAG AA, Tanpa Efek Gerak) */
+.glass-exam-panel {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  border: 1px solid rgba(203, 213, 225, 0.75);
+  box-shadow:
+    0 8px 24px -6px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.dark .glass-exam-panel {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(71, 85, 105, 0.55);
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.35);
+}
+
+/* Skeleton Shimmer Bergaya Kaca */
+.glass-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.35) 25%,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(255, 255, 255, 0.35) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+.dark .glass-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(30, 41, 59, 0.45) 25%,
+    rgba(51, 65, 85, 0.7) 50%,
+    rgba(30, 41, 59, 0.45) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+/* Scrollbar Halus */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.5);
+}
+
+/* MathJax 3 SVG Alignment & Display Spacing */
+.mathjax-content mjx-container {
+  display: inline-flex !important;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.1em;
+}
+
+.mathjax-content mjx-container[display="true"] {
+  display: block !important;
+  margin: 0.75rem 0 !important;
+  overflow-x: auto;
+  padding: 0.25rem 0;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .glass-panel,
+  .glass-panel-elevated {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+}

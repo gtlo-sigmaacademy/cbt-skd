@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" fill="none" style="background:#ffffff">
+  <!-- Row 1: A -> B -->
+  <rect x="20" y="16" width="100" height="100" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="40" y="36" width="60" height="60" stroke="#0f172a" stroke-width="2"/>
+  <line x1="70" y1="84" x2="70" y2="48" stroke="#0f172a" stroke-width="2.5"/>
+  <polygon points="70,42 64,52 76,52" fill="#0f172a"/>
+  <circle cx="34" cy="66" r="7" fill="#0f172a"/>
+  <text x="70" y="132" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">A</text>
+
+  <text x="148" y="72" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#1e3a8a">→</text>
+
+  <rect x="176" y="16" width="100" height="100" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="196" y="36" width="60" height="60" stroke="#0f172a" stroke-width="2"/>
+  <line x1="208" y1="66" x2="244" y2="66" stroke="#0f172a" stroke-width="2.5"/>
+  <polygon points="250,66 240,60 240,72" fill="#0f172a"/>
+  <circle cx="226" cy="30" r="7" fill="#0f172a"/>
+  <text x="226" y="132" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">B</text>
+
+  <!-- Row 2: C -> ? -->
+  <rect x="20" y="148" width="100" height="100" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="70" cy="198" r="30" stroke="#0f172a" stroke-width="2"/>
+  <line x1="70" y1="180" x2="70" y2="216" stroke="#0f172a" stroke-width="2.5"/>
+  <polygon points="70,222 64,212 76,212" fill="#0f172a"/>
+  <circle cx="106" cy="198" r="7" fill="#0f172a"/>
+  <text x="70" y="264" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">C</text>
+
+  <text x="148" y="204" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#1e3a8a">→</text>
+
+  <rect x="176" y="148" width="100" height="100" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="226" y="210" text-anchor="middle" font-family="sans-serif" font-size="36" font-weight="800" fill="#1e3a8a">?</text>
+
+  <!-- Options A-E -->
+  <text x="530" y="116" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#0f172a">Pilihan Jawaban</text>
+  <!-- Opt A: left arrow, top dot -->
+  <rect x="310" y="136" width="80" height="80" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="350" cy="176" r="24" stroke="#0f172a" stroke-width="2"/>
+  <line x1="364" y1="176" x2="338" y2="176" stroke="#0f172a" stroke-width="2.2"/>
+  <polygon points="332,176 341,171 341,181" fill="#0f172a"/>
+  <circle cx="350" cy="148" r="5.5" fill="#0f172a"/>
+  <text x="350" y="236" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">A</text>
+
+  <!-- Opt B: right arrow, bottom dot -->
+  <rect x="398" y="136" width="80" height="80" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="438" cy="176" r="24" stroke="#0f172a" stroke-width="2"/>
+  <line x1="424" y1="176" x2="450" y2="176" stroke="#0f172a" stroke-width="2.2"/>
+  <polygon points="456,176 447,171 447,181" fill="#0f172a"/>
+  <circle cx="438" cy="204" r="5.5" fill="#0f172a"/>
+  <text x="438" y="236" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">B</text>
+
+  <!-- Opt C: left arrow, bottom dot (KUNCI) -->
+  <rect x="486" y="136" width="80" height="80" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="526" cy="176" r="24" stroke="#0f172a" stroke-width="2"/>
+  <line x1="540" y1="176" x2="514" y2="176" stroke="#0f172a" stroke-width="2.2"/>
+  <polygon points="508,176 517,171 517,181" fill="#0f172a"/>
+  <circle cx="526" cy="204" r="5.5" fill="#0f172a"/>
+  <text x="526" y="236" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">C</text>
+
+  <!-- Opt D: down arrow, bottom dot -->
+  <rect x="574" y="136" width="80" height="80" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="614" cy="176" r="24" stroke="#0f172a" stroke-width="2"/>
+  <line x1="614" y1="162" x2="614" y2="188" stroke="#0f172a" stroke-width="2.2"/>
+  <polygon points="614,194 609,185 619,185" fill="#0f172a"/>
+  <circle cx="614" cy="204" r="5.5" fill="#0f172a"/>
+  <text x="614" y="236" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">D</text>
+
+  <!-- Opt E: left arrow, right dot -->
+  <rect x="662" y="136" width="80" height="80" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="702" cy="176" r="24" stroke="#0f172a" stroke-width="2"/>
+  <line x1="716" y1="176" x2="690" y2="176" stroke="#0f172a" stroke-width="2.2"/>
+  <polygon points="684,176 693,171 693,181" fill="#0f172a"/>
+  <circle cx="730" cy="176" r="5.5" fill="#0f172a"/>
+  <text x="702" y="236" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0f172a">E</text>
+</svg>

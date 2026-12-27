@@ -1,0 +1,335 @@
+// src/lib/db/supabase-adapter.ts
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import {
+  ActivityLog,
+  Announcement,
+  ExamAttempt,
+  ExamPackage,
+  Question,
+  SystemSettings,
+  UserProfile,
+} from "@/types/cbt";
+import { SEED_SETTINGS } from "@/lib/seed-data";
+import { CbtRepository, CbtStateSnapshot } from "./repository";
+
+/**
+ * Adapter Produksi Supabase (PostgreSQL + Auth) untuk deployment Vercel.
+ * Otomatis aktif saat NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY terisi.
+ */
+export class SupabaseCbtRepository implements CbtRepository {
+  readonly mode = "SUPABASE" as const;
+  private client: SupabaseClient;
+
+  constructor(url: string, anonKey: string) {
+    this.client = createClient(url, anonKey);
+  }
+
+  async loadAll(): Promise<CbtStateSnapshot> {
+    const [usersRes, pkgRes, qRes, attRes, annRes, setRes, logRes] =
+      await Promise.all([
+        this.client.from("profiles").select("*").order("created_at", { ascending: false }),
+        this.client.from("exam_packages").select("*").order("created_at", { ascending: false }),
+        this.client.from("questions").select("*").order("number", { ascending: true }),
+        this.client.from("exam_attempts").select("*").order("started_at", { ascending: false }),
+        this.client.from("announcements").select("*").order("created_at", { ascending: false }),
+        this.client.from("system_settings").select("*").eq("id", 1).maybeSingle(),
+        this.client.from("activity_logs").select("*").order("created_at", { ascending: false }).limit(80),
+      ]);
+
+    const users: UserProfile[] = (usersRes.data ?? []).map((u) => ({
+      id: u.id,
+      email: u.email,
+      fullName: u.full_name,
+      role: u.role,
+      status: u.status,
+      targetInstansi: u.target_instansi ?? undefined,
+      phone: u.phone ?? undefined,
+      createdAt: u.created_at,
+    }));
+
+    const userMap = new Map(users.map((u) => [u.id, u.fullName]));
+
+    const packages: ExamPackage[] = (pkgRes.data ?? []).map((p) => ({
+      id: p.id,
+      title: p.title,
+      description: p.description ?? "",
+      durationMinutes: p.duration_minutes,
+      passingGrades: {
+        TWK: p.passing_grade_twk,
+        TIU: p.passing_grade_tiu,
+        TKP: p.passing_grade_tkp,
+        TOTAL: p.passing_grade_total,
+      },
+      shuffleQuestions: p.shuffle_questions,
+      shuffleOptions: p.shuffle_options,
+      status: p.status,
+      accessToken: p.access_token,
+      isFree: p.is_free,
+      openAt: p.open_at,
+      closeAt: p.close_at,
+      createdAt: p.created_at,
+      updatedAt: p.updated_at,
+    }));
+
+    const pkgMap = new Map(packages.map((p) => [p.id, p]));
+
+    const questions: Question[] = (qRes.data ?? []).map((q) => ({
+      id: q.id,
+      packageId: q.package_id,
+      number: q.number,
+      category: q.category,
+      topic: q.topic,
+      scoringType: q.scoring_type,
+      questionText: q.question_text,
+      imageUrl: q.image_url,
+      options: q.options,
+      explanation: q.explanation ?? "",
+    }));
+
+    const attempts: ExamAttempt[] = (attRes.data ?? []).map((a) => {
+      const pkg = pkgMap.get(a.package_id);
+      return {
+        id: a.id,
+        userId: a.user_id,
+        userName: userMap.get(a.user_id) ?? "Peserta",
+        packageId: a.package_id,
+        packageTitle: pkg?.title ?? "Paket Try Out",
+        status: a.status,
+        startedAt: a.started_at,
+        submittedAt: a.submitted_at,
+        remainingSeconds: a.remaining_seconds,
+        totalDurationSeconds: (pkg?.durationMinutes ?? 100) * 60,
+        tabSwitchCount: a.tab_switch_count ?? 0,
+        answers: a.answers ?? {},
+        scores: {
+          TWK: a.score_twk,
+          TIU: a.score_tiu,
+          TKP: a.score_tkp,
+          TOTAL: a.score_total,
+        },
+        passed: {
+          TWK: a.passed_twk,
+          TIU: a.passed_tiu,
+          TKP: a.passed_tkp,
+          ALL: a.passed_all,
+        },
+        updatedAt: a.updated_at,
+      };
+    });
+
+    const announcements: Announcement[] = (annRes.data ?? []).map((an) => ({
+      id: an.id,
+      title: an.title,
+      message: an.message,
+      severity: an.severity,
+      isActive: an.is_active,
+      createdAt: an.created_at,
+    }));
+
+    const s = setRes.data;
+    const settings: SystemSettings = s
+      ? {
+          platformName: s.platform_name,
+          institutionAddress: s.institution_address,
+          institutionPhone: s.institution_phone,
+          defaultPassingGrades: {
+            TWK: s.default_pg_twk,
+            TIU: s.default_pg_tiu,
+            TKP: s.default_pg_tkp,
+            TOTAL: s.default_pg_total,
+          },
+          maintenanceMode: s.maintenance_mode,
+          maxTabSwitches: s.max_tab_switches,
+        }
+      : SEED_SETTINGS;
+
+    const logs: ActivityLog[] = (logRes.data ?? []).map((l) => ({
+      id: l.id,
+      actorName: l.actor_name,
+      action: l.action,
+      target: l.target,
+      details: l.details ?? "",
+      createdAt: l.created_at,
+    }));
+
+    return { users, packages, questions, attempts, announcements, settings, logs };
+  }
+
+  async authenticate(email: string, password: string): Promise<UserProfile | null> {
+    const { data, error } = await this.client.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error || !data.user) return null;
+    const { data: prof } = await this.client
+      .from("profiles")
+      .select("*")
+      .eq("id", data.user.id)
+      .single();
+    if (!prof || prof.status === "SUSPENDED") return null;
+    return {
+      id: prof.id,
+      email: prof.email,
+      fullName: prof.full_name,
+      role: prof.role,
+      status: prof.status,
+      targetInstansi: prof.target_instansi ?? undefined,
+      phone: prof.phone ?? undefined,
+      createdAt: prof.created_at,
+    };
+  }
+
+  async upsertPackage(pkg: ExamPackage): Promise<ExamPackage> {
+    await this.client.from("exam_packages").upsert({
+      id: pkg.id,
+      title: pkg.title,
+      description: pkg.description,
+      duration_minutes: pkg.durationMinutes,
+      passing_grade_twk: pkg.passingGrades.TWK,
+      passing_grade_tiu: pkg.passingGrades.TIU,
+      passing_grade_tkp: pkg.passingGrades.TKP,
+      passing_grade_total: pkg.passingGrades.TOTAL,
+      shuffle_questions: pkg.shuffleQuestions,
+      shuffle_options: pkg.shuffleOptions,
+      status: pkg.status,
+      access_token: pkg.accessToken ?? null,
+      is_free: pkg.isFree,
+      open_at: pkg.openAt ?? null,
+      close_at: pkg.closeAt ?? null,
+      updated_at: new Date().toISOString(),
+    });
+    return pkg;
+  }
+
+  async deletePackage(packageId: string): Promise<void> {
+    await this.client.from("exam_packages").delete().eq("id", packageId);
+  }
+
+  async upsertQuestion(question: Question): Promise<Question> {
+    await this.client.from("questions").upsert({
+      id: question.id,
+      package_id: question.packageId,
+      number: question.number,
+      category: question.category,
+      topic: question.topic,
+      scoring_type: question.scoringType,
+      question_text: question.questionText,
+      image_url: question.imageUrl ?? null,
+      options: question.options,
+      explanation: question.explanation,
+    });
+    return question;
+  }
+
+  async bulkReplacePackageQuestions(
+    packageId: string,
+    questions: Question[]
+  ): Promise<Question[]> {
+    await this.client.from("questions").delete().eq("package_id", packageId);
+    if (questions.length > 0) {
+      await this.client.from("questions").insert(
+        questions.map((q) => ({
+          id: q.id,
+          package_id: packageId,
+          number: q.number,
+          category: q.category,
+          topic: q.topic,
+          scoring_type: q.scoringType,
+          question_text: q.questionText,
+          image_url: q.imageUrl ?? null,
+          options: q.options,
+          explanation: q.explanation,
+        }))
+      );
+    }
+    return questions;
+  }
+
+  async deleteQuestion(questionId: string): Promise<void> {
+    await this.client.from("questions").delete().eq("id", questionId);
+  }
+
+  async saveAttempt(attempt: ExamAttempt): Promise<ExamAttempt> {
+    await this.client.from("exam_attempts").upsert({
+      id: attempt.id,
+      user_id: attempt.userId,
+      package_id: attempt.packageId,
+      status: attempt.status,
+      started_at: attempt.startedAt,
+      submitted_at: attempt.submittedAt ?? null,
+      remaining_seconds: attempt.remainingSeconds,
+      tab_switch_count: attempt.tabSwitchCount,
+      answers: attempt.answers,
+      score_twk: attempt.scores.TWK,
+      score_tiu: attempt.scores.TIU,
+      score_tkp: attempt.scores.TKP,
+      score_total: attempt.scores.TOTAL,
+      passed_twk: attempt.passed.TWK,
+      passed_tiu: attempt.passed.TIU,
+      passed_tkp: attempt.passed.TKP,
+      passed_all: attempt.passed.ALL,
+      updated_at: new Date().toISOString(),
+    });
+    return attempt;
+  }
+
+  async deleteAttempt(attemptId: string): Promise<void> {
+    await this.client.from("exam_attempts").delete().eq("id", attemptId);
+  }
+
+  async upsertUser(user: UserProfile): Promise<UserProfile> {
+    await this.client.from("profiles").upsert({
+      id: user.id,
+      email: user.email,
+      full_name: user.fullName,
+      role: user.role,
+      status: user.status,
+      target_instansi: user.targetInstansi ?? null,
+      phone: user.phone ?? null,
+      updated_at: new Date().toISOString(),
+    });
+    return user;
+  }
+
+  async upsertAnnouncement(announcement: Announcement): Promise<Announcement> {
+    await this.client.from("announcements").upsert({
+      id: announcement.id,
+      title: announcement.title,
+      message: announcement.message,
+      severity: announcement.severity,
+      is_active: announcement.isActive,
+    });
+    return announcement;
+  }
+
+  async deleteAnnouncement(id: string): Promise<void> {
+    await this.client.from("announcements").delete().eq("id", id);
+  }
+
+  async saveSettings(settings: SystemSettings): Promise<SystemSettings> {
+    await this.client.from("system_settings").upsert({
+      id: 1,
+      platform_name: settings.platformName,
+      institution_address: settings.institutionAddress,
+      institution_phone: settings.institutionPhone,
+      default_pg_twk: settings.defaultPassingGrades.TWK,
+      default_pg_tiu: settings.defaultPassingGrades.TIU,
+      default_pg_tkp: settings.defaultPassingGrades.TKP,
+      default_pg_total: settings.defaultPassingGrades.TOTAL,
+      maintenance_mode: settings.maintenanceMode,
+      max_tab_switches: settings.maxTabSwitches,
+      updated_at: new Date().toISOString(),
+    });
+    return settings;
+  }
+
+  async appendLog(log: ActivityLog): Promise<ActivityLog> {
+    await this.client.from("activity_logs").insert({
+      actor_name: log.actorName,
+      action: log.action,
+      target: log.target,
+      details: log.details,
+    });
+    return log;
+  }
+}
