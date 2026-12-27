@@ -108,6 +108,8 @@ export default function AdminDashboardPage() {
 
   // User CRUD Modal
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
+  const [userFormError, setUserFormError] = useState<string | null>(null);
+  const [userFormSaving, setUserFormSaving] = useState(false);
 
   // Item Analysis Package Selector
   const [analysisPkgId, setAnalysisPkgId] = useState<string>(
@@ -645,7 +647,8 @@ export default function AdminDashboardPage() {
               </h2>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  setUserFormError(null);
                   setEditingUser({
                     id: `usr-${Date.now()}`,
                     email: "",
@@ -656,8 +659,8 @@ export default function AdminDashboardPage() {
                     targetInstansi: "",
                     phone: "",
                     createdAt: new Date().toISOString(),
-                  })
-                }
+                  });
+                }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4FA3] px-4 py-2 text-xs font-bold text-white"
               >
                 <Plus className="h-4 w-4" />
@@ -1294,10 +1297,22 @@ export default function AdminDashboardPage() {
               </button>
             </div>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                void saveUser(editingUser);
-                setEditingUser(null);
+                setUserFormError(null);
+                setUserFormSaving(true);
+                try {
+                  await saveUser(editingUser);
+                  setEditingUser(null);
+                } catch (err) {
+                  setUserFormError(
+                    err instanceof Error
+                      ? err.message
+                      : "Gagal menyimpan akun pengguna ke database."
+                  );
+                } finally {
+                  setUserFormSaving(false);
+                }
               }}
               className="space-y-3 text-xs"
             >
@@ -1357,19 +1372,29 @@ export default function AdminDashboardPage() {
                   className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900 px-3 py-2"
                 />
               </div>
+              {userFormError && (
+                <div className="rounded-xl bg-rose-500/10 border border-rose-400/40 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  {userFormError}
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setEditingUser(null)}
-                  className="rounded-xl px-4 py-2 font-bold text-slate-600"
+                  disabled={userFormSaving}
+                  onClick={() => {
+                    setUserFormError(null);
+                    setEditingUser(null);
+                  }}
+                  className="rounded-xl px-4 py-2 font-bold text-slate-600 disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#0B4FA3] px-5 py-2 font-bold text-white"
+                  disabled={userFormSaving}
+                  className="rounded-xl bg-[#0B4FA3] px-5 py-2 font-bold text-white disabled:opacity-60"
                 >
-                  Simpan Akun
+                  {userFormSaving ? "Menyimpan..." : "Simpan Akun"}
                 </button>
               </div>
             </form>

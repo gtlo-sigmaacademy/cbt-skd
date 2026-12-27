@@ -362,15 +362,17 @@ export function CbtProvider({ children }: { children: React.ReactNode }) {
 
   const saveUser = useCallback(
     async (user: UserProfile, logNote?: string) => {
-      await repo.upsertUser(user);
+      const saved = await repo.upsertUser(user);
       setUsers((prev) => {
-        const exists = prev.some((u) => u.id === user.id);
-        return exists ? prev.map((u) => (u.id === user.id ? user : u)) : [...prev, user];
+        const exists = prev.some((u) => u.id === saved.id);
+        return exists
+          ? prev.map((u) => (u.id === saved.id ? saved : u))
+          : [saved, ...prev];
       });
       await appendLogInternal(
         "UPDATE_USER",
-        user.fullName,
-        logNote ?? `Role: ${user.role}, Status: ${user.status}.`
+        saved.fullName,
+        logNote ?? `Role: ${saved.role}, Status: ${saved.status}.`
       );
     },
     [repo, appendLogInternal]

@@ -19,9 +19,13 @@ import { CbtRepository, CbtStateSnapshot } from "./repository";
 export class SupabaseCbtRepository implements CbtRepository {
   readonly mode = "SUPABASE" as const;
   private client: SupabaseClient;
+  private url: string;
+  private anonKey: string;
   private lastAuthError: string | null = null;
 
   constructor(url: string, anonKey: string) {
+    this.url = url;
+    this.anonKey = anonKey;
     this.client = createClient(url, anonKey);
   }
 
@@ -403,17 +407,67 @@ export class SupabaseCbtRepository implements CbtRepository {
   }
 
   async upsertUser(user: UserProfile): Promise<UserProfile> {
-    await this.client.from("profiles").upsert({
-      id: user.id,
-      email: user.email,
-      full_name: user.fullName,
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const cleanEmail = user.email.trim().toLowerCase();
+    let targetId = user.id;
+
+    // Jika ID belum berupa UUID, buat akun nyata di Supabase Auth tanpa mengeluarkan sesi Admin
+    if (!uuidRegex.test(targetId)) {
+      const pwd = (user.password ?? "").trim();
+      if (pwd.length < 6) {
+        throw new Error("Kata sandi akun baru minimal 6 karakter.");
+      }
+      const ephemeral = createClient(this.url, this.anonKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+        },
+      });
+      const { data: signUpData, error: signUpErr } = await ephemeral.auth.signUp({
+        email: cleanEmail,
+        password: pwd,
+        options: {
+          data: {
+            full_name: user.fullName.trim(),
+            target_instansi: user.targetInstansi?.trim() || null,
+          },
+        },
+      });
+      if (signUpErr) {
+        if (signUpErr.message.toLowerCase().includes("already registered")) {
+          throw new Error("Email ini sudah terdaftar di Supabase Auth.");
+        }
+        throw new Error(`Gagal membuat akun di Supabase Auth: ${signUpErr.message}`);
+      }
+      if (!signUpData.user?.id) {
+        throw new Error("Supabase Auth tidak mengembalikan ID pengguna baru.");
+      }
+      targetId = signUpData.user.id;
+    }
+
+    const { error } = await this.client.from("profiles").upsert({
+      id: targetId,
+      email: cleanEmail,
+      full_name: user.fullName.trim(),
       role: user.role,
       status: user.status,
-      target_instansi: user.targetInstansi ?? null,
-      phone: user.phone ?? null,
+      target_instansi: user.targetInstansi?.trim() || null,
+      phone: user.phone?.trim() || null,
       updated_at: new Date().toISOString(),
     });
-    return user;
+    if (error) {
+      throw new Error(`Gagal menyimpan profil pengguna ke database: ${error.message}`);
+    }
+
+    return {
+      ...user,
+      id: targetId,
+      email: cleanEmail,
+      fullName: user.fullName.trim(),
+      password: undefined,
+    };
   }
 
   async upsertAnnouncement(announcement: Announcement): Promise<Announcement> {
