@@ -115,10 +115,17 @@ export function JsonQuestionImporter() {
   const handleConfirmImport = async () => {
     if (!parsedPreview) return;
     const now = new Date().toISOString();
+    const makeUuid = () =>
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+            const r = (Math.random() * 16) | 0;
+            return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+          });
     const targetPkg: ExamPackage =
       createAsNewPackage || !activePackageId
         ? {
-            id: `pkg-${Date.now()}`,
+            id: makeUuid(),
             title: parsedPreview.package_meta.title,
             description: `Diimpor melalui JSON Bank Soal (${parsedPreview.questions.length} soal).`,
             durationMinutes: parsedPreview.package_meta.duration_minutes,
@@ -139,7 +146,7 @@ export function JsonQuestionImporter() {
           };
 
     const mappedQuestions: Question[] = parsedPreview.questions.map((q) => ({
-      id: `${targetPkg.id}-q-${q.number}-${Date.now()}`,
+      id: makeUuid(),
       packageId: targetPkg.id,
       number: q.number,
       category: q.category,
@@ -151,12 +158,24 @@ export function JsonQuestionImporter() {
       explanation: q.explanation,
     }));
 
-    await importPackageQuestions(targetPkg, mappedQuestions);
-    setSelectedPackageId(targetPkg.id);
-    setImportSuccess(
-      `Berhasil menyimpan ${mappedQuestions.length} soal ke paket "${targetPkg.title}".`
-    );
-    setParsedPreview(null);
+    try {
+      await importPackageQuestions(targetPkg, mappedQuestions);
+      setSelectedPackageId(targetPkg.id);
+      setImportSuccess(
+        `Berhasil menyimpan ${mappedQuestions.length} soal ke paket "${targetPkg.title}".`
+      );
+      setParsedPreview(null);
+    } catch (err) {
+      setValidationErrors([
+        {
+          path: "Database",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Gagal menyimpan soal ke database. Periksa koneksi dan hak akses Admin.",
+        },
+      ]);
+    }
   };
 
   const openNewQuestionModal = () => {
@@ -166,7 +185,7 @@ export function JsonQuestionImporter() {
         ? Math.max(...activeQuestions.map((q) => q.number)) + 1
         : 1;
     setEditingQuestion({
-      id: `q-manual-${Date.now()}`,
+      id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `q-manual-${Date.now()}`,
       packageId: activePackageId,
       number: nextNum,
       category: "TWK",

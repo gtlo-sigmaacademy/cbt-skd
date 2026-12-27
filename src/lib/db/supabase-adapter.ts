@@ -299,7 +299,7 @@ export class SupabaseCbtRepository implements CbtRepository {
   }
 
   async upsertPackage(pkg: ExamPackage): Promise<ExamPackage> {
-    await this.client.from("exam_packages").upsert({
+    const { error } = await this.client.from("exam_packages").upsert({
       id: pkg.id,
       title: pkg.title,
       description: pkg.description,
@@ -317,6 +317,7 @@ export class SupabaseCbtRepository implements CbtRepository {
       close_at: pkg.closeAt ?? null,
       updated_at: new Date().toISOString(),
     });
+    if (error) throw new Error(`Gagal menyimpan paket: ${error.message}`);
     return pkg;
   }
 
@@ -344,9 +345,13 @@ export class SupabaseCbtRepository implements CbtRepository {
     packageId: string,
     questions: Question[]
   ): Promise<Question[]> {
-    await this.client.from("questions").delete().eq("package_id", packageId);
+    const { error: delErr } = await this.client
+      .from("questions")
+      .delete()
+      .eq("package_id", packageId);
+    if (delErr) throw new Error(`Gagal menghapus soal lama: ${delErr.message}`);
     if (questions.length > 0) {
-      await this.client.from("questions").insert(
+      const { error: insErr } = await this.client.from("questions").insert(
         questions.map((q) => ({
           id: q.id,
           package_id: packageId,
@@ -360,6 +365,7 @@ export class SupabaseCbtRepository implements CbtRepository {
           explanation: q.explanation,
         }))
       );
+      if (insErr) throw new Error(`Gagal menyimpan bank soal: ${insErr.message}`);
     }
     return questions;
   }

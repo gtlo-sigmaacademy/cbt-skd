@@ -429,7 +429,7 @@ export default function AdminDashboardPage() {
                 type="button"
                 onClick={() =>
                   setEditingPkg({
-                    id: `pkg-${Date.now()}`,
+                    id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `pkg-${Date.now()}`,
                     title: "",
                     description: "",
                     durationMinutes: 100,
@@ -495,7 +495,7 @@ export default function AdminDashboardPage() {
                       onClick={() => {
                         const copy: ExamPackage = {
                           ...structuredClone(p),
-                          id: `pkg-${Date.now()}`,
+                          id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `pkg-${Date.now()}`,
                           title: `${p.title} (Salinan)`,
                           status: "DRAFT",
                           createdAt: new Date().toISOString(),
@@ -1057,7 +1057,7 @@ export default function AdminDashboardPage() {
                     onClick={() => {
                       if (!annTitle.trim() || !annMsg.trim()) return;
                       void saveAnnouncement({
-                        id: `ann-${Date.now()}`,
+                        id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `ann-${Date.now()}`,
                         title: annTitle.trim(),
                         message: annMsg.trim(),
                         severity: annSeverity,

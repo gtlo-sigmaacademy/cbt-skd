@@ -94,7 +94,10 @@ export default function ExamRoomPage() {
 
     const totalSec = pkg.durationMinutes * 60;
     const freshAttempt: ExamAttempt = {
-      id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id:
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       userId: currentUser.id,
       userName: currentUser.fullName,
       packageId: pkg.id,
