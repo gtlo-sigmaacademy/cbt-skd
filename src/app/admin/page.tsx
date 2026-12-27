@@ -1,8 +1,9 @@
 // src/app/admin/page.tsx
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Activity,
@@ -62,8 +63,11 @@ type AdminTab =
   | "SETTINGS";
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const {
     isHydrated,
+    mode,
+    currentUser,
     users,
     packages,
     questions,
@@ -80,6 +84,15 @@ export default function AdminDashboardPage() {
     removeAnnouncement,
     updateSettings,
   } = useCbt();
+
+  useEffect(() => {
+    if (!isHydrated || mode !== "SUPABASE") return;
+    if (!currentUser) {
+      router.replace("/login");
+    } else if (currentUser.role !== "ADMIN") {
+      router.replace("/");
+    }
+  }, [isHydrated, mode, currentUser, router]);
 
   const [activeTab, setActiveTab] = useState<AdminTab>("OVERVIEW");
 
@@ -263,7 +276,7 @@ export default function AdminDashboardPage() {
     return generateSwotAnalysis(uAtts, packagesById, questionsByPackageId);
   }, [inspectUserId, completedAttempts, packagesById, questionsByPackageId]);
 
-  if (!isHydrated) {
+  if (!isHydrated || (mode === "SUPABASE" && (!currentUser || currentUser.role !== "ADMIN"))) {
     return (
       <div className="ambient-mesh-bg min-h-screen p-6">
         <div className="mx-auto max-w-7xl space-y-4 pt-12">

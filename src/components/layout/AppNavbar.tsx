@@ -11,7 +11,6 @@ import {
   Sun,
   LogOut,
   Users,
-  Database,
   RotateCcw,
 } from "lucide-react";
 import { useCbt } from "@/context/CbtProvider";
@@ -31,8 +30,8 @@ export function AppNavbar() {
     resetDemo,
   } = useCbt();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     router.push("/login");
   };
 
@@ -56,37 +55,23 @@ export function AppNavbar() {
               <LayoutDashboard className="h-4 w-4" />
               Dashboard Peserta
             </Link>
-            <Link
-              href="/admin"
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all ${
-                pathname.startsWith("/admin")
-                  ? "bg-[#0B4FA3] text-white shadow-sm"
-                  : "text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/60"
-              }`}
-            >
-              <ShieldCheck className="h-4 w-4" />
-              Dashboard Admin
-            </Link>
+            {(mode === "DEMO" || currentUser?.role === "ADMIN") && (
+              <Link
+                href="/admin"
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all ${
+                  pathname.startsWith("/admin")
+                    ? "bg-[#0B4FA3] text-white shadow-sm"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/60"
+                }`}
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Dashboard Admin
+              </Link>
+            )}
           </nav>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Indikator Mode Database */}
-          <span
-            title={
-              mode === "DEMO"
-                ? "Berjalan dengan penyimpanan lokal & seed data (tanpa perlu konfigurasi database)"
-                : "Terhubung ke Supabase PostgreSQL"
-            }
-            className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold border ${
-              mode === "DEMO"
-                ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/40"
-                : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-400/40"
-            }`}
-          >
-            <Database className="h-3.5 w-3.5" />
-            {mode === "DEMO" ? "Mode Demo" : "Supabase Live"}
-          </span>
 
           {/* Switcher Cepat Akun Demo */}
           {mode === "DEMO" && users.length > 0 && (
@@ -170,17 +155,19 @@ export function AppNavbar() {
             <LayoutDashboard className="h-3.5 w-3.5" />
             Peserta
           </Link>
-          <Link
-            href="/admin"
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold ${
-              pathname.startsWith("/admin")
-                ? "bg-[#0B4FA3] text-white"
-                : "text-slate-600 dark:text-slate-300 bg-white/40 dark:bg-slate-800/40"
-            }`}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Admin CBT
-          </Link>
+          {(mode === "DEMO" || currentUser?.role === "ADMIN") && (
+            <Link
+              href="/admin"
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold ${
+                pathname.startsWith("/admin")
+                  ? "bg-[#0B4FA3] text-white"
+                  : "text-slate-600 dark:text-slate-300 bg-white/40 dark:bg-slate-800/40"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Admin CBT
+            </Link>
+          )}
         </nav>
       </div>
     </header>

@@ -19,6 +19,7 @@ import {
   UserProfile,
 } from "@/types/cbt";
 import { getCbtRepository } from "@/lib/db";
+import { RegisterResult } from "@/lib/db/repository";
 import { resetDemoStorage } from "@/lib/db/demo-adapter";
 import { SEED_SETTINGS } from "@/lib/seed-data";
 
@@ -32,9 +33,18 @@ interface CbtContextValue {
   toggleDarkMode: () => void;
 
   currentUser: UserProfile | null;
-  loginWithCredentials: (email: string, password: string) => Promise<boolean>;
+  loginWithCredentials: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; user: UserProfile | null; error?: string }>;
+  registerParticipant: (
+    email: string,
+    password: string,
+    fullName: string,
+    targetInstansi?: string
+  ) => Promise<RegisterResult>;
   switchDemoUser: (userId: string) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 
   users: UserProfile[];
   packages: ExamPackage[];
@@ -80,8 +90,16 @@ export function CbtProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<SystemSettings>(SEED_SETTINGS);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<UserProfile | null>(null);
 
   const loadSnapshot = useCallback(async () => {
+    let sessionUser: UserProfile | null = null;
+    if (repo.mode === "SUPABASE" && repo.getSessionUser) {
+      sessionUser = await repo.getSessionUser();
+      setAuthUser(sessionUser);
+      setCurrentUserId(sessionUser?.id ?? null);
+    }
+
     const snap = await repo.loadAll();
     setUsers(snap.users);
     setPackages(snap.packages);
@@ -91,7 +109,7 @@ export function CbtProvider({ children }: { children: React.ReactNode }) {
     setSettings(snap.settings);
     setLogs(snap.logs);
 
-    if (typeof window !== "undefined") {
+    if (repo.mode === "DEMO" && typeof window !== "undefined") {
       const savedUid = window.localStorage.getItem(SESSION_USER_KEY);
       if (savedUid && snap.users.some((u) => u.id === savedUid)) {
         setCurrentUserId(savedUid);
@@ -130,8 +148,8 @@ export function CbtProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const currentUser = useMemo(
-    () => users.find((u) => u.id === currentUserId) ?? null,
-    [users, currentUserId]
+    () => users.find((u) => u.id === currentUserId) ?? authUser ?? null,
+    [users, currentUserId, authUser]
   );
 
   const appendLogInternal = useCallback(
@@ -153,14 +171,49 @@ export function CbtProvider({ children }: { children: React.ReactNode }) {
   const loginWithCredentials = useCallback(
     async (email: string, password: string) => {
       const user = await repo.authenticate(email, password);
-      if (!user) return false;
+      if (!user) {
+        const err = repo.getLastAuthError?.() ?? undefined;
+        return { ok: false, user: null, error: err };
+      }
+      setAuthUser(user);
       setCurrentUserId(user.id);
-      if (typeof window !== "undefined") {
+      if (repo.mode === "DEMO" && typeof window !== "undefined") {
         window.localStorage.setItem(SESSION_USER_KEY, user.id);
       }
-      return true;
+      // Muat ulang seluruh data dengan sesi autentikasi terbaru
+      await loadSnapshot();
+      return { ok: true, user };
     },
-    [repo]
+    [repo, loadSnapshot]
+  );
+
+  const registerParticipant = useCallback(
+    async (
+      email: string,
+      password: string,
+      fullName: string,
+      targetInstansi?: string
+    ): Promise<RegisterResult> => {
+      if (!repo.registerParticipant) {
+        return {
+          user: null,
+          error: "Pendaftaran mandiri hanya tersedia pada mode Supabase.",
+        };
+      }
+      const res = await repo.registerParticipant(
+        email,
+        password,
+        fullName,
+        targetInstansi
+      );
+      if (res.user) {
+        setAuthUser(res.user);
+        setCurrentUserId(res.user.id);
+        await loadSnapshot();
+      }
+      return res;
+    },
+    [repo, loadSnapshot]
   );
 
   const switchDemoUser = useCallback((userId: string) => {
@@ -170,12 +223,16 @@ export function CbtProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    if (repo.signOut) {
+      await repo.signOut();
+    }
+    setAuthUser(null);
     setCurrentUserId(null);
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(SESSION_USER_KEY);
     }
-  }, []);
+  }, [repo]);
 
   const resetDemo = useCallback(async () => {
     resetDemoStorage();
@@ -359,6 +416,7 @@ export function CbtProvider({ children }: { children: React.ReactNode }) {
     toggleDarkMode,
     currentUser,
     loginWithCredentials,
+    registerParticipant,
     switchDemoUser,
     logout,
     users,

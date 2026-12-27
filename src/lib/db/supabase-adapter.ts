@@ -19,9 +19,129 @@ import { CbtRepository, CbtStateSnapshot } from "./repository";
 export class SupabaseCbtRepository implements CbtRepository {
   readonly mode = "SUPABASE" as const;
   private client: SupabaseClient;
+  private lastAuthError: string | null = null;
 
   constructor(url: string, anonKey: string) {
     this.client = createClient(url, anonKey);
+  }
+
+  getLastAuthError(): string | null {
+    return this.lastAuthError;
+  }
+
+  private async fetchOrCreateProfile(authUser: {
+    id: string;
+    email?: string;
+    user_metadata?: Record<string, unknown>;
+    created_at?: string;
+  }): Promise<UserProfile | null> {
+    const { data: prof } = await this.client
+      .from("profiles")
+      .select("*")
+      .eq("id", authUser.id)
+      .maybeSingle();
+
+    if (prof) {
+      if (prof.status === "SUSPENDED") {
+        this.lastAuthError = "Akun Anda sedang dinonaktifkan oleh Admin.";
+        return null;
+      }
+      return {
+        id: prof.id,
+        email: prof.email,
+        fullName: prof.full_name,
+        role: prof.role,
+        status: prof.status,
+        targetInstansi: prof.target_instansi ?? undefined,
+        phone: prof.phone ?? undefined,
+        createdAt: prof.created_at,
+      };
+    }
+
+    // Jika akun ada di Supabase Auth tetapi belum punya baris di public.profiles, buat profil default PESERTA
+    const metaName =
+      typeof authUser.user_metadata?.full_name === "string" &&
+      authUser.user_metadata.full_name.trim()
+        ? authUser.user_metadata.full_name.trim()
+        : (authUser.email?.split("@")[0] ?? "Peserta CBT");
+    const metaInstansi =
+      typeof authUser.user_metadata?.target_instansi === "string"
+        ? authUser.user_metadata.target_instansi
+        : null;
+
+    const fallbackProfile: UserProfile = {
+      id: authUser.id,
+      email: authUser.email ?? "",
+      fullName: metaName,
+      role: "PESERTA",
+      status: "ACTIVE",
+      targetInstansi: metaInstansi ?? undefined,
+      createdAt: authUser.created_at ?? new Date().toISOString(),
+    };
+
+    await this.client.from("profiles").upsert({
+      id: fallbackProfile.id,
+      email: fallbackProfile.email,
+      full_name: fallbackProfile.fullName,
+      role: fallbackProfile.role,
+      status: fallbackProfile.status,
+      target_instansi: metaInstansi,
+    });
+
+    return fallbackProfile;
+  }
+
+  async getSessionUser(): Promise<UserProfile | null> {
+    const { data, error } = await this.client.auth.getSession();
+    if (error || !data.session?.user) return null;
+    return this.fetchOrCreateProfile(data.session.user);
+  }
+
+  async signOut(): Promise<void> {
+    await this.client.auth.signOut();
+  }
+
+  async registerParticipant(
+    email: string,
+    password: string,
+    fullName: string,
+    targetInstansi?: string
+  ) {
+    this.lastAuthError = null;
+    const cleanEmail = email.trim().toLowerCase();
+    const { data, error } = await this.client.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        data: {
+          full_name: fullName.trim(),
+          target_instansi: targetInstansi?.trim() || null,
+        },
+      },
+    });
+
+    if (error) {
+      return {
+        user: null,
+        error: error.message.includes("already registered")
+          ? "Email ini sudah terdaftar. Silakan langsung masuk."
+          : `Pendaftaran gagal: ${error.message}`,
+      };
+    }
+
+    if (!data.user) {
+      return { user: null, error: "Gagal membuat akun baru di server." };
+    }
+
+    if (!data.session) {
+      return {
+        user: null,
+        needsEmailConfirmation: true,
+      };
+    }
+
+    const profile = await this.fetchOrCreateProfile(data.user);
+    return { user: profile, needsEmailConfirmation: false };
   }
 
   async loadAll(): Promise<CbtStateSnapshot> {
@@ -156,27 +276,26 @@ export class SupabaseCbtRepository implements CbtRepository {
   }
 
   async authenticate(email: string, password: string): Promise<UserProfile | null> {
+    this.lastAuthError = null;
     const { data, error } = await this.client.auth.signInWithPassword({
-      email,
+      email: email.trim(),
       password,
     });
-    if (error || !data.user) return null;
-    const { data: prof } = await this.client
-      .from("profiles")
-      .select("*")
-      .eq("id", data.user.id)
-      .single();
-    if (!prof || prof.status === "SUSPENDED") return null;
-    return {
-      id: prof.id,
-      email: prof.email,
-      fullName: prof.full_name,
-      role: prof.role,
-      status: prof.status,
-      targetInstansi: prof.target_instansi ?? undefined,
-      phone: prof.phone ?? undefined,
-      createdAt: prof.created_at,
-    };
+    if (error || !data.user) {
+      const msg = error?.message ?? "";
+      if (msg.toLowerCase().includes("email not confirmed")) {
+        this.lastAuthError =
+          "Email belum dikonfirmasi. Periksa kotak masuk email Anda atau aktifkan Auto Confirm di Supabase Auth.";
+      } else if (msg.toLowerCase().includes("invalid login credentials")) {
+        this.lastAuthError =
+          "Email atau kata sandi salah. Pastikan akun sudah dibuat di Supabase Authentication.";
+      } else {
+        this.lastAuthError = msg || "Gagal masuk ke server autentikasi Supabase.";
+      }
+      return null;
+    }
+
+    return this.fetchOrCreateProfile(data.user);
   }
 
   async upsertPackage(pkg: ExamPackage): Promise<ExamPackage> {

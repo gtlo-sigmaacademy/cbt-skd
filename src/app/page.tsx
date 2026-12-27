@@ -1,7 +1,7 @@
 // src/app/page.tsx
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -51,6 +51,7 @@ export default function ParticipantDashboardPage() {
   const router = useRouter();
   const {
     isHydrated,
+    mode,
     currentUser,
     packages,
     questions,
@@ -58,6 +59,12 @@ export default function ParticipantDashboardPage() {
     announcements,
     settings,
   } = useCbt();
+
+  useEffect(() => {
+    if (isHydrated && mode === "SUPABASE" && !currentUser) {
+      router.replace("/login");
+    }
+  }, [isHydrated, mode, currentUser, router]);
 
   const [trendFilter, setTrendFilter] = useState<TrendFilter>("TOTAL");
   const [tokenModalPkg, setTokenModalPkg] = useState<ExamPackage | null>(null);
@@ -211,7 +218,7 @@ export default function ParticipantDashboardPage() {
     router.push(`/exam/${targetId}`);
   };
 
-  if (!isHydrated) {
+  if (!isHydrated || (mode === "SUPABASE" && !currentUser)) {
     return (
       <div className="ambient-mesh-bg min-h-screen p-6">
         <div className="mx-auto max-w-7xl space-y-6 pt-10">

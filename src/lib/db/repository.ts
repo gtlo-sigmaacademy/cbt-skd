@@ -19,11 +19,26 @@ export interface CbtStateSnapshot {
   logs: ActivityLog[];
 }
 
+export interface RegisterResult {
+  user: UserProfile | null;
+  needsEmailConfirmation?: boolean;
+  error?: string;
+}
+
 export interface CbtRepository {
   readonly mode: "SUPABASE" | "DEMO";
 
   loadAll(): Promise<CbtStateSnapshot>;
   authenticate(email: string, password: string): Promise<UserProfile | null>;
+  getLastAuthError?(): string | null;
+  getSessionUser?(): Promise<UserProfile | null>;
+  signOut?(): Promise<void>;
+  registerParticipant?(
+    email: string,
+    password: string,
+    fullName: string,
+    targetInstansi?: string
+  ): Promise<RegisterResult>;
 
   // Packages
   upsertPackage(pkg: ExamPackage): Promise<ExamPackage>;
